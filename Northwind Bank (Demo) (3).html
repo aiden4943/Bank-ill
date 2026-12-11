@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Northwind Bank (Demo)</title>
+<meta name="claude:search" content="A sample mobile banking app demo. Shows a biometric login screen (Face ID or fingerprint via WebAuthn, with a simulated fallback), then an account dashboard with balance, card, quick actions and recent transactions. Looks like a phone banking app or PWA.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b5fff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Northwind">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3f5fa;--surface:#fff;--text:#111827;--muted:#6b7280;--brand:#0b5fff;--brand2:#5b8cff;--line:#e5e7eb;--pos:#0a8f4e;--neg:#111827}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0c0f16;--surface:#161b26;--text:#f3f4f6;--muted:#9ca3af;--line:#262d3b;--pos:#3ddc84;--neg:#f3f4f6}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c0f16;--surface:#161b26;--text:#f3f4f6;--muted:#9ca3af;--line:#262d3b;--pos:#3ddc84;--neg:#f3f4f6}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:480px;margin:0 auto;min-height:100vh}
+.hide{display:none!important}
+#login{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:90vh;padding:24px;text-align:center}
+.logo{width:72px;height:72px;border-radius:20px;background:linear-gradient(135deg,var(--brand),var(--brand2));display:grid;place-items:center;font-size:34px;margin-bottom:16px}
+h1{font-size:24px;margin:0 0 6px}
+.sub{color:var(--muted);font-size:15px;margin:0 0 36px}
+#bio{width:112px;height:112px;border-radius:50%;border:2px solid var(--brand);background:var(--surface);color:var(--brand);display:grid;place-items:center;cursor:pointer;position:relative}
+#bio svg{width:56px;height:56px}
+#bio.scan::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:3px solid var(--brand);animation:p 1s ease-out infinite}
+@keyframes p{from{transform:scale(.9);opacity:1}to{transform:scale(1.25);opacity:0}}
+#msg{min-height:22px;margin-top:20px;font-size:14px;color:var(--muted)}
+.inst{margin-top:26px;background:var(--brand);color:#fff;border:0;border-radius:14px;padding:13px 24px;font-size:15px;font-weight:600;cursor:pointer}
+.help{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--muted);max-width:320px;line-height:1.5}
+.link{background:none;border:0;color:var(--brand);font-size:14px;margin-top:18px;cursor:pointer}
+#app{padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.top small{color:var(--muted)}
+.top b{display:block;font-size:20px}
+.btn-s{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;padding:8px 12px;font-size:13px;cursor:pointer}
+.card{background:linear-gradient(135deg,var(--brand),#3a2bd6);color:#fff;border-radius:20px;padding:20px;margin-bottom:16px}
+.card small{opacity:.8}
+.bal{font-size:34px;font-weight:700;margin:4px 0 18px}
+.card .row{display:flex;justify-content:space-between;font-size:14px;opacity:.9}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:20px}
+.actions button{background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:12px 4px;font-size:12px;cursor:pointer}
+.actions span{display:block;font-size:22px;margin-bottom:4px}
+h2{font-size:16px;margin:0 0 10px}
+.list{background:var(--surface);border-radius:16px;border:1px solid var(--line)}
+.tx{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.tx:last-child{border:0}
+.ic{width:38px;height:38px;border-radius:12px;background:var(--bg);display:grid;place-items:center;font-size:18px}
+.tx div.m{flex:1}
+.tx b{font-size:14px;display:block}
+.tx small{color:var(--muted);font-size:12px}
+.amt{font-weight:600;font-size:14px;color:var(--neg)}
+.amt.p{color:var(--pos)}
+.note{color:var(--muted);font-size:12px;text-align:center;margin:18px 0}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:13px}
+</style>
+</head>
+<body>
+<section id="login">
+  <div class="logo">🏦</div>
+  <h1>Northwind Bank</h1>
+  <p class="sub">Sign in securely with your biometrics</p>
+  <button id="bio" aria-label="Unlock with Face ID or fingerprint">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 11v3a4 4 0 0 1-1 2.6M8 11a4 4 0 0 1 8 0v1.5M5.5 9A7 7 0 0 1 12 4a7 7 0 0 1 6.5 5M5 12c0 3 .5 5 2 7M19 12c0 2-.3 4-1 5.5M12 14c0 2-.5 4-2 5.5"/></svg>
+  </button>
+  <div id="msg">Tap to unlock</div>
+  <button class="inst" id="install">🤖 Download for Android</button>
+  <button class="inst" id="installIos" style="margin-top:10px">🍎 Download for iPhone</button>
+  <div id="help" class="help hide"></div>
+  <button class="link" id="reset">Reset biometric setup</button>
+</section>
+
+<main id="app" class="hide">
+  <div class="top"><div><small>Welcome back</small><b>Alex Morgan</b></div><button class="btn-s" id="out">Lock</button></div>
+  <div class="card">
+    <small>Total balance</small>
+    <div class="bal">$12,480.55</div>
+    <div class="row"><span>•••• 4821</span><span>Debit</span></div>
+  </div>
+  <div class="actions">
+    <button data-t="Send money"><span>💸</span>Send</button>
+    <button data-t="Request money"><span>📥</span>Request</button>
+    <button data-t="Pay bills"><span>🧾</span>Bills</button>
+    <button data-t="Cards"><span>💳</span>Cards</button>
+  </div>
+  <h2>Recent transactions</h2>
+  <div class="list" id="txs"></div>
+  <p class="note">Demo only. No real money or data.</p>
+</main>
+<div id="toast" class="hide"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+// Everything-in-one-file install support: icon and manifest are generated here
+(function(){try{
+  function icon(s){const c=document.createElement('canvas');c.width=c.height=s;const x=c.getContext('2d');
+    const g=x.createLinearGradient(0,0,s,s);g.addColorStop(0,'#0b5fff');g.addColorStop(1,'#5b8cff');
+    x.fillStyle=g;x.fillRect(0,0,s,s);x.font=(s*0.55)+'px serif';x.textAlign='center';x.textBaseline='middle';x.fillText('\u{1F3E6}',s/2,s/2+s*0.03);return c.toDataURL('image/png')}
+  const i192=icon(192),i512=icon(512);
+  const a=document.createElement('link');a.rel='apple-touch-icon';a.href=i192;document.head.appendChild(a);
+  const f=document.createElement('link');f.rel='icon';f.href=i192;document.head.appendChild(f);
+  const m={name:'Northwind Bank',short_name:'Northwind',start_url:location.href.split('#')[0],scope:location.href.split('#')[0].replace(/[^/]*$/,''),display:'standalone',background_color:'#0b5fff',theme_color:'#0b5fff',icons:[{src:i192,sizes:'192x192',type:'image/png',purpose:'any'},{src:i512,sizes:'512x512',type:'image/png',purpose:'any maskable'}]};
+  const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));document.head.appendChild(l);
+}catch(e){}})();
+const txs=[["☕","Blue Bottle Coffee","Today",-6.5],["💼","Salary – Acme Inc.","Yesterday",3200],["🛒","Whole Foods","Yesterday",-84.2],["🎬","Netflix","Mon",-15.99],["⚡","Electric Co.","Sun",-72.4],["🏦","Savings transfer","Sat",-500]];
+$("txs").innerHTML=txs.map(t=>`<div class="tx"><div class="ic">${t[0]}</div><div class="m"><b>${t[1]}</b><small>${t[2]}</small></div><div class="amt ${t[3]>0?"p":""}">${t[3]>0?"+":"−"}$${Math.abs(t[3]).toFixed(2)}</div></div>`).join("");
+
+function store(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){return null}}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.remove("hide");setTimeout(()=>e.classList.add("hide"),1800)}
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+
+async function webauthn(){
+  if(!window.PublicKeyCredential)throw new Error("unsupported");
+  const ok=await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+  if(!ok)throw new Error("no platform auth");
+  const id=store("credId");
+  if(!id){
+    const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:"Northwind Bank"},user:{id:rnd(16),name:"alex@northwind.demo",displayName:"Alex Morgan"},pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required"},timeout:60000}});
+    store("credId",b64(c.rawId));
+  }else{
+    await navigator.credentials.get({publicKey:{challenge:rnd(32),allowCredentials:[{type:"public-key",id:unb(id)}],userVerification:"required",timeout:60000}});
+  }
+}
+function enter(){$("login").classList.add("hide");$("app").classList.remove("hide")}
+$("bio").onclick=async()=>{
+  const b=$("bio");b.classList.add("scan");$("msg").textContent="Verifying…";
+  try{await webauthn();enter()}
+  catch(e){
+    // Fallback: simulated scan when the browser or preview blocks WebAuthn
+    $("msg").textContent="Device biometrics unavailable here, using demo scan…";
+    await new Promise(r=>setTimeout(r,1200));enter();toast("Demo login (simulated)");
+  }
+  b.classList.remove("scan");
+};
+$("out").onclick=()=>{$("app").classList.add("hide");$("login").classList.remove("hide");$("msg").textContent="Tap to unlock"};
+// Install button
+let dip=null;
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(standalone){$("install").classList.add("hide");$("installIos").classList.add("hide")}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e});
+addEventListener('appinstalled',()=>{$("install").classList.add("hide");$("installIos").classList.add("hide");$("help").classList.add("hide");toast("App installed")});
+$("installIos").onclick=async()=>{
+  const h=$("help");
+  h.innerHTML="<b>Almost done:</b> in the share sheet that opens, scroll and tap <b>Add to Home Screen</b>, then <b>Add</b>. (Use Safari for this.)";
+  h.classList.remove("hide");
+  try{if(navigator.share)await navigator.share({title:"Northwind Bank",url:location.href.split('#')[0]});
+  else h.innerHTML="Open this page in <b>Safari</b>, tap the <b>Share</b> button, then <b>Add to Home Screen</b>."}catch(e){}
+};
+$("install").onclick=async()=>{
+  const h=$("help");
+  if(dip){dip.prompt();try{await dip.userChoice}catch(e){}dip=null;return}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  h.innerHTML=ios?"On iPhone: tap the <b>Share</b> button in Safari, then <b>Add to Home Screen</b>.":"Open the browser menu (⋮) and tap <b>Install app</b> or <b>Add to Home screen</b>. Make sure this page is opened from its HTTPS link in Chrome.";
+  h.classList.remove("hide");
+};
+$("reset").onclick=()=>{store("credId",null);toast("Biometric setup cleared")};
+document.querySelectorAll(".actions button").forEach(b=>b.onclick=()=>toast(b.dataset.t+" (demo)"));
+</script>
+</body>
+</html>
